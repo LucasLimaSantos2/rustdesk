@@ -13,7 +13,7 @@ on:
       - ".github/workflows/l2remote-windows.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 # Assinatura digital (opcional). Só roda se os secrets abaixo existirem em
 # Settings > Secrets and variables > Actions:
@@ -27,6 +27,11 @@ env:
   VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
   VERSION: "1.5.3"
+  # SHA-256 dos arquivos baixados durante o build. Se o arquivo de origem mudar,
+  # o build falha em vez de embutir um binário desconhecido no executável assinado.
+  # Ao atualizar de propósito, baixe o arquivo, confira e troque o hash aqui.
+  ENGINE_SHA256: "ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e"
+  USBMMIDD_SHA256: "629b51e9944762bae73948171c65d09a79595cf4c771a82ebc003fbba5b24f51"
 
 jobs:
   generate-bridge:
@@ -36,6 +41,8 @@ jobs:
     name: L2Remote Windows x64
     needs: [generate-bridge]
     runs-on: windows-2022
+    permissions:
+      contents: write # necessário só para publicar o release
     env:
       SIGN_ENABLED: ${{ secrets.ES_USERNAME != '' && secrets.ES_TOTP_SECRET != '' }}
     steps:
@@ -78,6 +85,8 @@ jobs:
           flutter doctor -v
           flutter precache --windows
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          $hash = (Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:ENGINE_SHA256) { throw "Hash do engine do Flutter diferente do esperado: $hash" }
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
           mv -Force windows-x64-release/*  C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
 
@@ -124,6 +133,8 @@ jobs:
           mv ./rustdesk/rustdesk.exe ./rustdesk/L2Remote.exe
 
           Invoke-WebRequest -Uri https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip -OutFile usbmmidd_v2.zip
+          $hash = (Get-FileHash usbmmidd_v2.zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:USBMMIDD_SHA256) { throw "Hash do usbmmidd_v2 diferente do esperado: $hash" }
           Expand-Archive usbmmidd_v2.zip -DestinationPath .
           Remove-Item -Path usbmmidd_v2\Win32 -Recurse
           Remove-Item -Path "usbmmidd_v2\deviceinstaller64.exe", "usbmmidd_v2\deviceinstaller.exe", "usbmmidd_v2\usbmmidd.bat"
@@ -131,7 +142,7 @@ jobs:
 
       - name: Assinar L2Remote.exe interno
         if: env.SIGN_ENABLED == 'true'
-        uses: sslcom/esigner-codesign@develop
+        uses: sslcom/esigner-codesign@cf5f6c1d38ad10f47e3ed9aca873f429b1a8d85b # v1.3.2
         with:
           command: sign
           username: ${{ secrets.ES_USERNAME }}
@@ -141,7 +152,7 @@ jobs:
           file_path: ${{ github.workspace }}/rustdesk/L2Remote.exe
           override: true
           malware_block: false
-          environment_mode: PRODUCTION
+          environment_name: PROD
 
       - name: find Runner.res
         continue-on-error: true
@@ -163,7 +174,7 @@ jobs:
 
       - name: Assinar instalador
         if: env.SIGN_ENABLED == 'true'
-        uses: sslcom/esigner-codesign@develop
+        uses: sslcom/esigner-codesign@cf5f6c1d38ad10f47e3ed9aca873f429b1a8d85b # v1.3.2
         with:
           command: sign
           username: ${{ secrets.ES_USERNAME }}
@@ -173,7 +184,7 @@ jobs:
           file_path: ${{ github.workspace }}/L2R/L2Remote-${{ env.VERSION }}-x64.exe
           override: true
           malware_block: false
-          environment_mode: PRODUCTION
+          environment_name: PROD
 
       - name: Preparar arquivos finais
         shell: bash

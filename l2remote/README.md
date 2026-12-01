@@ -19,3 +19,14 @@ Edite `SERVER` e `PUB_KEY` em `l2remote/branding.py` (ou use as variáveis `L2R_
 ## Licença
 Por ser derivado do RustDesk (AGPL-3.0), o código-fonte das modificações deve ficar disponível
 para quem recebe o programa. Este repositório público cumpre isso.
+
+## Servidor
+Os arquivos de instalação ficam em `l2remote/servidor/` (`instalar.sh`, `comando-vps.sh`, `docker-compose.yml`).
+- hbbs/hbbr rodam com `-k _` (exigem a chave do servidor) e a imagem é fixada por versão + digest.
+- Portas abertas: TCP 21115-21117 e UDP 21116. As portas WebSocket 21118/21119 ficam fechadas.
+- Faça backup criptografado de `/opt/l2remote/data/id_ed25519` fora da VPS.
+
+## Build e assinatura
+- Ações de terceiros ficam fixadas por SHA (inclusive a de assinatura do SSL.com).
+- Arquivos baixados no build (engine do Flutter, usbmmidd) têm SHA-256 conferido. Se mudarem, o build
+  falha; atualize o hash em `env` do workflow só depois de conferir o arquivo novo.
