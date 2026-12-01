@@ -1,0 +1,29 @@
+# Servidor L2Remote (ID + Relay) baseado em rustdesk-server
+#
+# Segurança:
+# - "-k _" faz hbbs/hbbr exigirem a chave do servidor (data/id_ed25519):
+#   cliente sem a chave pública certa não usa o servidor e não há conexão sem criptografia.
+# - Imagem fixada por versão + digest. Para atualizar, troque os dois de propósito
+#   depois de conferir o changelog (docker buildx imagetools inspect rustdesk/rustdesk-server:<versão>).
+x-imagem: &imagem rustdesk/rustdesk-server:1.1.16@sha256:8ecdab65deb7c84652a626380e31d11a8f1fbafd97916d57f95c20628f943c00
+
+services:
+  hbbs:
+    container_name: l2r-id
+    image: *imagem
+    command: hbbs -r ${L2R_DOMINIO}:21117 -k _
+    volumes:
+      - ./data:/root
+    network_mode: host
+    depends_on:
+      - hbbr
+    restart: unless-stopped
+
+  hbbr:
+    container_name: l2r-relay
+    image: *imagem
+    command: hbbr -k _
+    volumes:
+      - ./data:/root
+    network_mode: host
+    restart: unless-stopped
