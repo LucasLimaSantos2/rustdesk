@@ -1172,6 +1172,14 @@ class RustdeskImpl {
     return js.context.callMethod('getByName', ['option:user:default', key]);
   }
 
+  Future<String> mainLicStatus({required bool refresh, dynamic hint}) {
+    return Future.value('{"enabled":false,"licensed":true}');
+  }
+
+  Future<String> mainLicActivate({required String key, dynamic hint}) {
+    return Future.value('');
+  }
+
   Future<String> mainHandleRelayId({required String id, dynamic hint}) {
     var newId = id;
     if (id.endsWith("\\r") || id.endsWith("/r")) {

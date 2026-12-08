@@ -4847,6 +4847,7 @@ async fn send_login(
         .read()
         .unwrap()
         .create_login_msg(os_username, os_password, password);
+    let msg_out = crate::l2r_license::attach_ticket(msg_out).await?;
     let msg_out = trust.login(msg_out).await?;
     peer.send(&msg_out).await
 }

@@ -20,6 +20,7 @@ import '../../common/widgets/peer_tab_page.dart';
 import '../../common/widgets/autocomplete.dart';
 import '../../models/platform_model.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
+import '../../desktop/widgets/l2r_license.dart';
 
 class OnlineStatusWidget extends StatefulWidget {
   const OnlineStatusWidget({Key? key, this.onSvcStatusChanged})
@@ -234,6 +235,7 @@ class _ConnectionPageState extends State<ConnectionPage>
     Get.put<TextEditingController>(_idEditingController);
     Get.put<IDTextEditingController>(_idController);
     windowManager.addListener(this);
+    L2rLicense.init();
   }
 
   @override
@@ -309,11 +311,16 @@ class _ConnectionPageState extends State<ConnectionPage>
         Expanded(
             child: Column(
           children: [
-            Row(
-              children: [
-                Flexible(child: _buildRemoteIDTextField(context)),
-              ],
-            ).marginOnly(top: 22),
+            Obx(() => L2rLicense.enabled.value && !L2rLicense.licensed.value
+                ? Row(children: [L2rActivateCard()]).marginOnly(top: 22)
+                : Column(children: [
+                    Row(
+                      children: [
+                        Flexible(child: _buildRemoteIDTextField(context)),
+                      ],
+                    ).marginOnly(top: 22),
+                    L2rLicensedLine(),
+                  ])),
             SizedBox(height: 12),
             Divider().paddingOnly(right: 12),
             Expanded(child: PeerTabPage()),

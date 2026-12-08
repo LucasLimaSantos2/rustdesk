@@ -1,0 +1,22 @@
+# Serviço de licenças do L2Remote. Projeto separado (l2remote-licenca) para não mexer
+# no hbbs/hbbr. Fica em /opt/l2remote/licenca na VPS.
+services:
+  licenca:
+    container_name: l2r-licenca
+    build: .
+    image: l2remote-licenca:local
+    environment:
+      - L2R_ADMIN_SENHA=${L2R_ADMIN_SENHA}
+    volumes:
+      - ./data:/data
+    ports:
+      - "21114:21114"            # API dos técnicos (pedidos cifrados, respostas assinadas)
+      - "127.0.0.1:21120:21120"  # painel: só pela própria VPS (túnel SSH)
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

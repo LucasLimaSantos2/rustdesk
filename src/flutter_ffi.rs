@@ -1674,6 +1674,19 @@ pub fn main_handle_relay_id(id: String) -> String {
     handle_relay_id(&id).to_owned()
 }
 
+/// L2Remote: situação da licença de técnico, em JSON. `refresh` revalida com o servidor se preciso.
+pub fn main_lic_status(refresh: bool) -> String {
+    if refresh {
+        crate::l2r_license::revalidate(false);
+    }
+    serde_json::to_string(&crate::l2r_license::status()).unwrap_or_default()
+}
+
+/// L2Remote: ativa a chave neste PC. Devolve "" ou a mensagem de erro.
+pub fn main_lic_activate(key: String) -> String {
+    crate::l2r_license::activate(&key).err().unwrap_or_default()
+}
+
 pub fn main_is_option_fixed(key: String) -> SyncReturn<bool> {
     SyncReturn(is_option_fixed(&key))
 }
