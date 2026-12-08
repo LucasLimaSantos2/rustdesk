@@ -2978,6 +2978,11 @@ impl Connection {
             if !self.check_id_whitelist().await {
                 return false;
             }
+            if let Err(e) = crate::l2r_license::check_incoming(&lr.l2r_ticket, &lr.my_id) {
+                self.send_login_error(e).await;
+                sleep(1.).await;
+                return false;
+            }
             match lr.union {
                 Some(login_request::Union::FileTransfer(ft)) => {
                     if !Self::permission(

@@ -19,6 +19,10 @@ DESCRIPTION = "L2Remote - Suporte remoto"
 COPYRIGHT = "L2Automate. Baseado no RustDesk (AGPL-3.0)."
 SERVER = os.environ.get("L2R_SERVER", "remote.l2automate.com.br")
 PUB_KEY = os.environ.get("L2R_PUB_KEY", "KusPkmRPzCWRwpvg2YQjX6WBUvhJq+11xSVR1+OvUgI=")
+# Licença de técnico: chave pública que o servidor de licenças mostra na instalação
+# (licenca/instalar-licenca.sh). Vazia = licença desligada (qualquer um conecta).
+LICENSE_PUB_KEY = os.environ.get("L2R_LICENSE_PUB_KEY", "")
+LICENSE_URL = os.environ.get("L2R_LICENSE_URL", f"http://{SERVER}:21114")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "l2remote", "assets")
@@ -53,6 +57,13 @@ patch("libs/hbb_common/src/config.rs", [
      f'ORG: RwLock<String> = RwLock::new("{ORG}".to_owned());'),
 ])
 
+patch("src/l2r_license.rs", [
+    (r'^pub const LICENSE_PUB_KEY: &str = ".*";$',
+     f'pub const LICENSE_PUB_KEY: &str = "{LICENSE_PUB_KEY}";'),
+    (r'^pub const LICENSE_URL: &str = ".*";$',
+     f'pub const LICENSE_URL: &str = "{LICENSE_URL}";'),
+])
+
 patch("Cargo.toml", [
     (r'^LegalCopyright = ".*"$', f'LegalCopyright = "{COPYRIGHT}"'),
     (r'^ProductName = "RustDesk"$', f'ProductName = "{APP_NAME}"'),
@@ -75,3 +86,4 @@ for name in ("icon.svg", "icon.png", "logo.png", "logo_light.png", "logo_dark.pn
     copy(name, f"flutter/assets/{name}")
 
 print(f"Marca {APP_NAME} aplicada. Servidor: {SERVER}")
+print("Licença de técnico: " + ("LIGADA" if LICENSE_PUB_KEY else "desligada (L2R_LICENSE_PUB_KEY vazia)"))
